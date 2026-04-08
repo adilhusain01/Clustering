@@ -1,0 +1,59 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: node-pm2-deployment
+  labels:
+    app: node-pm2-app
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: node-pm2-app
+  template:
+    metadata:
+      labels:
+        app: node-pm2-app
+    spec:
+      containers:
+        - name: pm2-container
+          image: 307424506527.dkr.ecr.us-east-1.amazonaws.com/pm2-node-app:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8000
+          resources:
+            requests:
+              cpu: "250m"
+            limits:
+              cpu: "2"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: node-pm2-service
+spec:
+  type: LoadBalancer
+  selector:
+    app: node-pm2-app
+  ports:
+    - protocol: TCP
+      port: 8080
+      targetPort: 8000
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: node-pm2-hpa
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: node-pm2-deployment
+  minReplicas: 3
+  maxReplicas: 20
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 50
